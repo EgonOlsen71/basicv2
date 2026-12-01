@@ -371,6 +371,16 @@ LDY #>VAR_TR
 ; FAC to (X/Y)
 JSR FACMEM
 ;
+LINE_125:
+;
+LDX #4
+dcloop1581_1:
+LDA VAR_S,X
+STA VAR_SR,X
+DEX
+BPL dcloop1581_1
+; Optimizer rule: Direct copy of floats into mem/6
+;
 LINE_130:
 ;
 LDA #0
@@ -394,11 +404,11 @@ LDX #<VAR_TI
 LDY #>VAR_TI
 JSR FACMEM
 LDX #4
-dcloop1581_1:
+dcloop1581_2:
 LDA VAR_TI,X
 STA VAR_T,X
 DEX
-BPL dcloop1581_1
+BPL dcloop1581_2
 ; Optimizer rule: Direct copy of floats into mem/6
 ;
 LINE_140:
@@ -607,6 +617,169 @@ JSR STROUTBRKWL
 ; Optimizer rule: STROUT + LINEBRK/1
 ;
 LINE_230:
+;
+LDX #4
+dcloop2757_1:
+LDA CONST_8,X
+STA VAR_E,X
+DEX
+BPL dcloop2757_1
+; Optimizer rule: Direct copy of floats into mem/6
+;
+LINE_240:
+;
+LDA #<CONST_9
+LDY #>CONST_9
+JSR STROUTWL
+; Optimizer rule: Memory saving STROUT/1
+LDA #<CONST_10
+LDY #>CONST_10
+JSR COPY2_XYA_XREG
+; Optimizer rule: MEM 2 X_REG/3
+; Optimizer rule: Memory saving copy/4
+; Optimizer rule: Quick copy into REG/7
+JSR REALOUTBRK
+; Optimizer rule: REALOUT + LINEBRK/1
+;
+LINE_250:
+;
+LDA #<CONST_11
+LDY #>CONST_11
+JSR STROUTWL
+; Optimizer rule: Memory saving STROUT/1
+LDA #<VAR_SR
+LDY #>VAR_SR
+JSR COPY2_XYA_XREG
+; Optimizer rule: MEM 2 X_REG/3
+; Optimizer rule: Memory saving copy/4
+; Optimizer rule: Quick copy into REG/7
+JSR REALOUTBRK
+; Optimizer rule: REALOUT + LINEBRK/1
+;
+LINE_260:
+;
+LDA #<CONST_12
+LDY #>CONST_12
+JSR STROUTWL
+; Optimizer rule: Memory saving STROUT/1
+LDA #<VAR_S
+LDY #>VAR_S
+JSR COPY2_XYA_XREG
+; Optimizer rule: MEM 2 X_REG/3
+; Optimizer rule: Memory saving copy/4
+; Optimizer rule: Quick copy into REG/7
+JSR REALOUTBRK
+; Optimizer rule: REALOUT + LINEBRK/1
+;
+LINE_270:
+;
+LDX #4
+dcneloop3699_1:
+LDA CONST_10,X
+CMP VAR_SR,X
+BNE LINE_NSKIP3
+DEX
+BPL dcneloop3699_1
+JMP LINE_SKIP3
+; Optimizer rule: Direct compare(<>) of floats/8
+LINE_NSKIP3:
+; Optimizer rule: Simplified not equal comparison/6
+;
+LDA #<CONST_13
+LDY #>CONST_13
+JSR STROUTBRKWL
+; Optimizer rule: Memory saving STROUTBRK/1
+; Optimizer rule: STROUT + LINEBRK/1
+;
+LINE_SKIP3:
+;
+;
+LINE_280:
+;
+LDX #4
+dcneloop3699_2:
+LDA CONST_10,X
+CMP VAR_S,X
+BNE LINE_NSKIP4
+DEX
+BPL dcneloop3699_2
+JMP LINE_SKIP4
+; Optimizer rule: Direct compare(<>) of floats/8
+LINE_NSKIP4:
+; Optimizer rule: Simplified not equal comparison/6
+;
+LDA #<CONST_14
+LDY #>CONST_14
+JSR STROUTBRKWL
+; Optimizer rule: Memory saving STROUTBRK/1
+; Optimizer rule: STROUT + LINEBRK/1
+;
+LINE_SKIP4:
+;
+;
+LINE_290:
+;
+LDA #<CONST_10
+LDY #>CONST_10
+JSR REALFAC
+LDA #<VAR_S
+LDY #>VAR_S
+JSR CMPFAC
+; Optimizer rule: Highly simplified loading for CMP/6
+BEQ EQ_EQ2
+LDA #<REAL_CONST_ZERO
+LDY #>REAL_CONST_ZERO
+JMP EQ_SKIP2
+EQ_EQ2:
+LDA #<REAL_CONST_MINUS_ONE
+LDY #>REAL_CONST_MINUS_ONE
+EQ_SKIP2:
+; Real in (A/Y) to FAC
+JSR REALFACPUSH
+; Optimizer rule: Load and PUSH combined/1
+LDA #<CONST_10
+LDY #>CONST_10
+JSR REALFAC
+LDA #<VAR_SR
+LDY #>VAR_SR
+JSR CMPFAC
+; Optimizer rule: Highly simplified loading for CMP/6
+BEQ EQ_EQ3
+LDA #<REAL_CONST_ZERO
+LDY #>REAL_CONST_ZERO
+JMP EQ_SKIP3
+EQ_EQ3:
+LDA #<REAL_CONST_MINUS_ONE
+LDY #>REAL_CONST_MINUS_ONE
+EQ_SKIP3:
+; Real in (A/Y) to FAC
+JSR REALFAC
+JSR FACXREG
+; Optimizer rule: FAC 2 X_REG(2)/1
+JSR POPREAL2X
+; Optimizer rule: POPREAL and load X/1
+JSR FASTAND
+; Optimizer rule: POP, REG0, VAR0 -> direct calc/5
+; Optimizer rule: Faster logic AND/1
+JSR FACXREG
+; Optimizer rule: FAC 2 X_REG(2)/1
+LDA X_REG
+COMP_SKP7:
+BEQ LINE_SKIP5
+; Simplified conditional branch
+;
+LINE_NSKIP5:
+;
+LDA #<CONST_15
+LDY #>CONST_15
+JSR STROUTBRKWL
+; Optimizer rule: Memory saving STROUTBRK/1
+; Optimizer rule: STROUT + LINEBRK/1
+;
+LINE_SKIP5:
+;
+;
+LINE_300:
 ;
 JSR END
 RTS
@@ -1022,10 +1195,30 @@ RNOTNULL	JSR CHECKFORFASTOUT
 JMP RESETROUTE
 ;###################################
 ;###################################
+REALOUTBRK  LDA X_REG
+BNE RNOTNULLBRK
+JMP PRINTNULLBRK
+RNOTNULLBRK	JSR CHECKFORFASTOUT
+LDA #$0D
+JSR CHROUT
+JMP RESETROUTE
+;###################################
+;###################################
 PRINTNULL	JSR REROUTE
 LDA #$20
 JSR CHROUT
 LDA #$30
+JSR CHROUT
+JMP RESETROUTE
+;###################################
+;###################################
+PRINTNULLBRK
+JSR REROUTE
+LDA #$20
+JSR CHROUT
+LDA #$30
+JSR CHROUT
+LDA #$0D
 JSR CHROUT
 JMP RESETROUTE
 ;###################################
@@ -1380,12 +1573,10 @@ JSR REALFAC
 CALCNEXT	LDA TMP_ZP
 CLC
 ADC #4
-STA TMP_ZP
-BCC NOPV2IN
-INC TMP_ZP+1
-NOPV2IN		STA TMP_REG
 LDY TMP_ZP+1
-STY TMP_REG+1
+BCC NOPV2IN
+INY
+NOPV2IN
 JSR FASTFADDMEM
 ; Optimizer rule: Fast FADD (MEM)/1
 LDA TMP2_REG
@@ -1402,13 +1593,13 @@ TAY
 JSR FACMEM	;FAC TO (X/Y)
 CMPFORXX	LDA #5
 STA TMP3_ZP
-LDA TMP_REG
+LDA TMP2_REG
 CLC
-ADC #5
-STA TMP_REG
+ADC #9
+LDY TMP2_REG+1
 BCC NOPV3
-INC TMP_REG+1
-NOPV3		LDY TMP_REG+1
+INY
+NOPV3
 JSR CMPFAC 	;CMPFAC
 AFTERCMP	TAX					;save the result of the comparison for later use
 BEQ LOOPING
@@ -1491,6 +1682,19 @@ STA FPSTACKP
 BCC NOPVRFPXX
 INC FPSTACKP+1
 NOPVRFPXX	RTS
+;###################################
+;###################################
+POPREAL2X	LDA FPSTACKP
+SEC
+SBC #5
+STA FPSTACKP
+BCS NOPVPR2X
+DEC FPSTACKP+1
+NOPVPR2X	LDA FPSTACKP
+LDY FPSTACKP+1
+JSR REALFAC
+JSR XREGARG
+RTS
 ;###################################
 ;###################################
 POPREAL		LDA FPSTACKP
@@ -1578,6 +1782,52 @@ STA Y_REG+4
 RTS
 ;###################################
 ;###################################
+FASTAND		LDA ARGEXP			; Check ARG for 0
+BNE CHECKFAC
+STA FACSGN			; if so, set FAC to 0 and exit
+STA FACLO
+STA FACMO
+STA FACMOH
+STA FACHO
+STA FACEXP
+RTS
+CHECKFAC	LDA FACEXP			; Check if there's a -1 in FAC1
+BNE FACNOTNULL
+STA FACSGN			; make sure that it's not -0
+RTS				; FAC is 0, then exit
+FACNOTNULL	CMP #$81
+BNE NORMALAND
+LDA FACHO
+CMP #$80
+BNE NORMALAND
+LDA FACMOH
+BNE NORMALAND
+LDA FACMO
+BNE NORMALAND
+LDA FACLO
+BNE NORMALAND
+LDA FACSGN
+ROL
+BCC NORMALAND
+LDA ARGEXP			; Check if there's a -1 in ARG
+CMP #$81
+BNE NORMALAND
+LDA ARGHO
+CMP #$80
+BNE NORMALAND
+LDA ARGMOH
+BNE NORMALAND
+LDA ARGMO
+BNE NORMALAND
+LDA ARGLO
+BNE NORMALAND
+LDA ARGSGN
+ROL
+BCC NORMALAND
+RTS				; both, FAC1 and ARG contain -1...then we leave FAC1 untouched and return
+NORMALAND	JMP ARGAND
+;###################################
+;###################################
 CLRCHNEW
 LDA CHLOCKFLAG
 BNE SKIPCLRCH
@@ -1601,6 +1851,23 @@ JSR BOOSTDIASBLE
 JMP ERRIQ
 ;###################################
 ;###################################
+FACXREG		LDA FACLO
+STA X_REG+4
+LDA FACMO
+STA X_REG+3
+LDA FACMOH
+STA X_REG+2
+LDA FACSGN
+ORA #$7F
+AND FACHO
+STA X_REG+1
+LDA FACEXP
+STA X_REG
+LDA #0			; Why? Don't know...the ROM does this as well...
+STA FACOV
+RTS
+;###################################
+;###################################
 XREGFAC		LDA X_REG+4
 STA FACLO
 LDA X_REG+3
@@ -1615,6 +1882,25 @@ LDA X_REG
 STA FACEXP
 LDA #0
 STA FACOV
+RTS
+;###################################
+;###################################
+XREGARG		LDA X_REG+4
+STA ARGLO
+LDA X_REG+3
+STA ARGMO
+LDA X_REG+2
+STA ARGMOH
+LDA X_REG+1
+STA ARGSGN
+EOR FACSGN
+STA ARISGN
+LDA ARGSGN
+ORA #$80
+STA ARGHO
+LDA X_REG
+STA ARGEXP
+LDA FACEXP
 RTS
 ;###################################
 ;###################################
@@ -2000,7 +2286,9 @@ STA VAR_TI,Y
 STA VAR_T,Y
 STA VAR_R,Y
 STA VAR_TR,Y
+STA VAR_SR,Y
 STA VAR_TN,Y
+STA VAR_E,Y
 DEY
 BMI REALLOOPEXIT0
 JMP REALINITLOOP0
@@ -2041,6 +2329,30 @@ CONST_6	.BYTE 8
 ; CONST: $integer index:
 CONST_7	.BYTE 14
 .STRG "integer index:"
+; CONST: #2095104
+
+CONST_8	.REAL 2095104
+; CONST: $expected sum:
+CONST_9	.BYTE 14
+.STRG "expected sum: "
+; CONST: #2095104.0
+
+CONST_10	.REAL 2095104.0
+; CONST: $real sum:
+CONST_11	.BYTE 14
+.STRG "real sum:     "
+; CONST: $integer sum:
+CONST_12	.BYTE 14
+.STRG "integer sum:  "
+; CONST: $real array read mismatch
+CONST_13	.BYTE 24
+.STRG "real array read mismatch"
+; CONST: $integer array read mismatch
+CONST_14	.BYTE 27
+.STRG "integer array read mismatch"
+; CONST: $both array reads ok
+CONST_15	.BYTE 19
+.STRG "both array reads ok"
 ;###############################
 ; ******** DATA ********
 DATAS
@@ -2066,10 +2378,14 @@ VAR_T	.REAL 0.0
 VAR_R	.REAL 0.0
 ; VAR: TR
 VAR_TR	.REAL 0.0
+; VAR: SR
+VAR_SR	.REAL 0.0
 ; VAR: J%
 VAR_J%	.WORD 0
 ; VAR: TN
 VAR_TN	.REAL 0.0
+; VAR: E
+VAR_E	.REAL 0.0
 STRINGVARS_START
 ; VAR: TI$
 VAR_TI$ .WORD EMPTYSTR
